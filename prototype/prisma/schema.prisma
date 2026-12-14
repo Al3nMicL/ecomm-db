@@ -1,7 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// eCommerce sales tracking: ERD v4 with serialized inventory (Plan sections 1.1 to 1.3).
+// CHECK constraints and the partial unique index live in the hand-edited migration SQL.
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +8,232 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum SenderType {
+  business
+  customer
+
+  @@map("sender_type")
+}
+
+enum MetricType {
+  sales
+  returns
+
+  @@map("metric_type")
+}
+
+enum ItemCondition {
+  new
+  open_box
+  used
+  damaged
+  doa
+
+  @@map("item_condition")
+}
+
+model SalesPlatform {
+  platformId   Int        @id @default(autoincrement()) @map("platform_id")
+  platformName String     @map("platform_name")
+  websiteUrl   String?    @map("website_url")
+  businesses   Business[]
+
+  @@map("sales_platform")
+}
+
+model Business {
+  businessId   Int    @id @default(autoincrement()) @map("business_id")
+  businessName String @map("business_name")
+  platformId   Int    @map("platform_id")
+
+  platform  SalesPlatform @relation(fields: [platformId], references: [platformId], onDelete: Restrict)
+  products  Product[]
+  inventory Inventory[]
+  orders    Order[]
+  returns   Return[]
+  messages  Message[]
+  metrics   Metric[]
+
+  @@index([platformId])
+  @@map("business")
+}
+
+model Customer {
+  customerId   Int     @id @default(autoincrement()) @map("customer_id")
+  customerName String  @map("customer_name")
+  email        String  @unique
+  phone        String?
+
+  orders   Order[]
+  returns  Return[]
+  messages Message[]
+
+  @@map("customer")
+}
+
+model Category {
+  categoryId   Int       @id @default(autoincrement()) @map("category_id")
+  categoryName String    @map("category_name")
+  products     Product[]
+
+  @@map("category")
+}
+
+model ProductType {
+  typeId   Int       @id @default(autoincrement()) @map("type_id")
+  typeName String    @map("type_name")
+  products Product[]
+
+  @@map("product_type")
+}
+
+model Product {
+  productId   Int     @id @default(autoincrement()) @map("product_id")
+  productName String  @map("product_name")
+  description String?
+  price       Decimal @db.Decimal(12, 2)
+  isActive    Boolean @default(true) @map("is_active")
+  businessId  Int     @map("business_id")
+  categoryId  Int     @map("category_id")
+  typeId      Int     @map("type_id")
+
+  business  Business    @relation(fields: [businessId], references: [businessId], onDelete: Restrict)
+  category  Category    @relation(fields: [categoryId], references: [categoryId], onDelete: Restrict)
+  type      ProductType @relation(fields: [typeId], references: [typeId], onDelete: Restrict)
+  inventory Inventory[]
+  metrics   Metric[]
+
+  @@unique([productId, businessId]) // target of the composite FK from inventory
+  @@index([businessId])
+  @@index([categoryId])
+  @@index([typeId])
+  @@map("product")
+}
+
+model Inventory {
+  inventoryId        Int           @id @default(autoincrement()) @map("inventory_id")
+  sku                String
+  serialNumber       String?       @map("serial_number")
+  condition          ItemCondition @default(new)
+  quantityOnHand     Int           @default(0) @map("quantity_on_hand")
+  avgCostOfGoods     Decimal       @map("avg_cost_of_goods") @db.Decimal(12, 2)
+  msrp               Decimal       @db.Decimal(12, 2)
+  currentMarketPrice Decimal       @map("current_market_price") @db.Decimal(12, 2)
+  lastUpdated        DateTime      @updatedAt @map("last_updated") @db.Timestamptz(6)
+  businessId         Int           @map("business_id")
+  productId          Int           @map("product_id")
+
+  business   Business       @relation(fields: [businessId], references: [businessId], onDelete: Restrict)
+  product    Product        @relation(fields: [productId, businessId], references: [productId, businessId], onDelete: Restrict)
+  orderLines OrderProduct[]
+
+  @@unique([businessId, sku])
+  @@unique([inventoryId, productId]) // target of the composite FK from order_product
+  @@index([businessId])
+  @@index([productId])
+  @@index([lastUpdated])
+  @@map("inventory")
+}
+
+model Order {
+  orderId     Int      @id @default(autoincrement()) @map("order_id")
+  orderDate   DateTime @default(now()) @map("order_date") @db.Timestamptz(6)
+  totalAmount Decimal  @map("total_amount") @db.Decimal(12, 2)
+  businessId  Int      @map("business_id")
+  customerId  Int      @map("customer_id")
+
+  business Business       @relation(fields: [businessId], references: [businessId], onDelete: Restrict)
+  customer Customer       @relation(fields: [customerId], references: [customerId], onDelete: Restrict)
+  lines    OrderProduct[]
+  metrics  Metric[]
+  returns  Return[]
+
+  @@index([businessId])
+  @@index([customerId])
+  @@index([orderDate])
+  @@index([businessId, orderDate])
+  @@map("orders")
+}
+
+model OrderProduct {
+  orderId     Int     @map("order_id")
+  inventoryId Int     @map("inventory_id")
+  productId   Int     @map("product_id")
+  quantity    Int
+  unitPrice   Decimal @map("unit_price") @db.Decimal(12, 2)
+  unitCogs    Decimal @map("unit_cogs") @db.Decimal(12, 2)
+
+  order     Order     @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+  inventory Inventory @relation(fields: [inventoryId, productId], references: [inventoryId, productId], onDelete: Restrict)
+  returns   Return[]
+
+  @@id([orderId, inventoryId])
+  @@index([orderId])
+  @@index([inventoryId])
+  @@index([productId])
+  @@map("order_product")
+}
+
+model Return {
+  returnId          Int           @id @default(autoincrement()) @map("return_id")
+  returnDate        DateTime      @default(now()) @map("return_date") @db.Timestamptz(6)
+  reason            String?
+  quantity          Int
+  returnedCondition ItemCondition @map("returned_condition")
+  businessId        Int           @map("business_id")
+  customerId        Int           @map("customer_id")
+  orderId           Int           @map("order_id")
+  inventoryId       Int           @map("inventory_id")
+
+  business     Business     @relation(fields: [businessId], references: [businessId], onDelete: Restrict)
+  customer     Customer     @relation(fields: [customerId], references: [customerId], onDelete: Restrict)
+  order        Order        @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+  orderProduct OrderProduct @relation(fields: [orderId, inventoryId], references: [orderId, inventoryId], onDelete: Restrict)
+
+  @@index([businessId])
+  @@index([customerId])
+  @@index([orderId])
+  @@index([inventoryId])
+  @@index([returnDate])
+  @@map("returns")
+}
+
+model Metric {
+  metricId     Int        @id @default(autoincrement()) @map("metric_id")
+  metricType   MetricType @map("metric_type")
+  metric1Count Int        @default(0) @map("metric1_count")
+  metric2Count Int        @default(0) @map("metric2_count")
+  metric3Count Int        @default(0) @map("metric3_count")
+  lastUpdated  DateTime   @updatedAt @map("last_updated") @db.Timestamptz(6)
+  orderId      Int?       @map("order_id")
+  businessId   Int        @map("business_id")
+  productId    Int?       @map("product_id")
+
+  order    Order?   @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+  business Business @relation(fields: [businessId], references: [businessId], onDelete: Restrict)
+  product  Product? @relation(fields: [productId], references: [productId], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([businessId])
+  @@index([productId])
+  @@map("metrics")
+}
+
+model Message {
+  messageId   Int        @id @default(autoincrement()) @map("message_id")
+  messageDate DateTime   @default(now()) @map("message_date") @db.Timestamptz(6)
+  content     String
+  senderType  SenderType @map("sender_type")
+  businessId  Int        @map("business_id")
+  customerId  Int        @map("customer_id")
+
+  business Business @relation(fields: [businessId], references: [businessId], onDelete: Restrict)
+  customer Customer @relation(fields: [customerId], references: [customerId], onDelete: Restrict)
+
+  @@index([businessId])
+  @@index([customerId])
+  @@index([messageDate])
+  @@map("messages")
 }

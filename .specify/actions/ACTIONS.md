@@ -39,9 +39,9 @@ Format follows `.specify/templates/tasks-template.md`: [ID] [P = parallel-safe] 
 - Exit: `docker compose up -d` ok; 4 DBs listed via psql; `npx prisma validate` passes.
 
 ### Phase P1: Schema + migration (owner: proto-schema; depends on P0)
-- [ ] P101 `prisma/schema.prisma`: 12 models, @@map/@map on everything, Decimal(12,2), Timestamptz(6), onDelete Restrict, indexes per 1.3, enums sender_type/metric_type, product_type table, deviations 1-8
-- [ ] P102 Resolve composite FK inventory(product_id,business_id) -> product; fall back to hand-written SQL if Prisma rejects it; record which in FINDINGS
-- [ ] P103 `migrate dev --create-only`, hand-append all CHECK constraints (1.3 list), apply
+- [x] P101 `prisma/schema.prisma`: 12 models, @@map/@map on everything, Decimal(12,2), Timestamptz(6), onDelete Restrict, indexes per 1.3, enums sender_type/metric_type, product_type table, deviations 1-8
+- [x] P102 Resolve composite FK inventory(product_id,business_id) -> product; fall back to hand-written SQL if Prisma rejects it; record which in FINDINGS
+- [x] P103 `migrate dev --create-only`, hand-append all CHECK constraints (1.3 list), apply
 - Exit: validate, reset --force, zero-drift diff, `\d` shows CHECKs/composite FKs/enums/indexes.
 
 ### Phase P2: Services + seed (owner: proto-services; depends on P1)
