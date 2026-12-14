@@ -1,50 +1,40 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# ecomm-db Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Money Is Exact
+All monetary values are `NUMERIC` (Decimal(12,2) in Prisma, `Numeric` in SQLAlchemy). Floats are never used for money anywhere, including intermediate calculations and tests.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. Atomic Stock Changes
+Stock decrement, restock, and weighted-average cost updates are each a single atomic SQL statement (`UPDATE ... RETURNING`). Never read-modify-write through ORM objects. Multi-row locks are taken in ascending key order to prevent deadlocks.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Tenancy On Every Query
+Every query on a business-owned table is filtered by the acting business. Looking up another business's row behaves exactly like a missing row (404, not 403).
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Snapshot At Sale
+Order lines snapshot `unit_price` and `unit_cogs` at the time of sale. Margins and history are computed from snapshots only, never from live inventory or product prices.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Prototype Before Production
+Stage 1 (Prisma prototype) must pass and be reviewed at the gate before Stage 2 (FastAPI) starts. Schema problems found in Stage 1 are proposals in `prototype/FINDINGS.md`; the ERD is not changed without user approval.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### VI. Tests Prove The Rules
+Every business rule has a test that exercises it against a real PostgreSQL database, including concurrency. Reported results must come from real command output, never assumed.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+## Additional Constraints
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- Stack: PostgreSQL 16; Stage 1 TypeScript/Node/Prisma (exact versions pinned); Stage 2 FastAPI, SQLAlchemy, Alembic.
+- Stage 2 requires the pre-Stage 2 schema update in Plan section 1.5 (serialized 1:many inventory with serial number and condition, and return condition tracking).
+- Secrets and `.env` files are never committed.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+## Development Workflow
+
+- Commits follow Conventional Commits (https://www.conventionalcommits.org/en/v1.0.0-beta/#specification).
+- Sub-agents edit only files they own; contract mismatches are reported, never silently diverged from.
+- Formatter and linter run before a phase is declared done.
+- Work stops at the Stage 1 gate and waits for explicit user approval.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+This constitution supersedes other practices. Amendments require user approval and a note in the commit message. Plan section 1.5 holds the resolved product decisions.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-13 | **Last Amended**: 2026-12-13
