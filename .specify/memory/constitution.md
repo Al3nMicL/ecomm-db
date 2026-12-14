@@ -23,7 +23,7 @@ Every business rule has a test that exercises it against a real PostgreSQL datab
 ## Additional Constraints
 
 - Stack: PostgreSQL 16; Stage 1 TypeScript/Node/Prisma (exact versions pinned); Stage 2 FastAPI, SQLAlchemy, Alembic.
-- Stage 2 requires the pre-Stage 2 schema update in Plan section 1.5 (serialized 1:many inventory with serial number and condition, and return condition tracking).
+- Stage 1 builds the serialized inventory shape (1:many `product` to `inventory`, serial number, item condition, and return condition tracking) defined in Plan sections 1.1 to 1.6. Stage 2 ports the schema Stage 1 validated; there is no separate pre-Stage 2 schema update.
 - Secrets and `.env` files are never committed.
 
 ## Development Workflow
@@ -35,6 +35,6 @@ Every business rule has a test that exercises it against a real PostgreSQL datab
 
 ## Governance
 
-This constitution supersedes other practices. Amendments require user approval and a note in the commit message. Plan section 1.5 holds the resolved product decisions.
+This constitution supersedes other practices. Amendments require user approval and a note in the commit message. Plan sections 1.5 and 1.6 hold the resolved product decisions and inventory design defaults.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-13 | **Last Amended**: 2026-12-13
+**Version**: 1.1.0 | **Ratified**: 2026-12-13 | **Last Amended**: 2026-12-13
