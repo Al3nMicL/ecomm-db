@@ -114,6 +114,8 @@ Parallelism exists only inside S2 and S3. P3 and S4 authors must differ from the
 3. Stage 2 gate: serialized 1:many inventory (serial number + condition). Specify in FINDINGS.md.
 4. Stage 2 gate: returns restock by serial number and update condition (Sellable, Damaged, DOA). Same schema update.
 
+Pre-Stage 2 schema gate detail is in Plan section 1.6 (spec input for P404, not implemented in Stage 1).
+
 Added Stage 1 work: P208 seed one zero-cost product; P313 scenario: zero-cost sale gives unit_cogs 0.00 and margin = revenue; P404 FINDINGS.md section "Proposed pre-Stage 2 schema update"; P403 gate question must list that update.
 
 ## Issues noticed in the Plan (for you to rule on)
