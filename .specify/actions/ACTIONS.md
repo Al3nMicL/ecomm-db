@@ -29,13 +29,13 @@ Format follows `.specify/templates/tasks-template.md`: [ID] [P = parallel-safe] 
 ## Stage 1: Prisma prototype (`prototype/`)
 
 ### Phase P0: Infrastructure (owner: proto-infra)
-- [ ] P001 `docker-compose.yml` postgres:16 + named volume, runs `docker/init-db.sql`
-- [ ] P002 [P] `docker/init-db.sql` creating proto, proto_test, app, app_test
-- [ ] P003 [P] `.gitignore` (node_modules, .env, prototype/generated, python caches, .venv)
-- [ ] P004 `prototype/` npm init + deps (typescript, tsx, prisma, @prisma/client, @prisma/adapter-pg, pg, dotenv); `prisma init`
-- [ ] P005 `package.json` (type=module, scripts db:generate/migrate/reset/seed, test, report), `tsconfig.json` strict ESM
-- [ ] P006 `.env.example`, `.env` (DATABASE_URL, TEST_DATABASE_URL)
-- [ ] P007 `prototype/lib/prisma.ts` (PrismaPg adapter; switches to TEST_DATABASE_URL when NODE_ENV=test)
+- [x] P001 `docker-compose.yml` postgres:16 + named volume, runs `docker/init-db.sql`
+- [x] P002 [P] `docker/init-db.sql` creating proto, proto_test, app, app_test
+- [x] P003 [P] `.gitignore` (node_modules, .env, prototype/generated, python caches, .venv)
+- [x] P004 `prototype/` npm init + deps (typescript, tsx, prisma, @prisma/client, @prisma/adapter-pg, pg, dotenv); `prisma init`
+- [x] P005 `package.json` (type=module, scripts db:generate/migrate/reset/seed, test, report), `tsconfig.json` strict ESM
+- [x] P006 `.env.example`, `.env` (DATABASE_URL, TEST_DATABASE_URL)
+- [x] P007 `prototype/lib/prisma.ts` (PrismaPg adapter; switches to TEST_DATABASE_URL when NODE_ENV=test)
 - Exit: `docker compose up -d` ok; 4 DBs listed via psql; `npx prisma validate` passes.
 
 ### Phase P1: Schema + migration (owner: proto-schema; depends on P0)
