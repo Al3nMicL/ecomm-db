@@ -151,12 +151,16 @@ Implement these in both stages and record each in the relevant README. They fix 
 7. **Products:** deactivate by setting `is_active = false`. No hard delete.
 8. **Tenancy:** every query on a business-owned table is filtered by the acting business. Looking up another business's row behaves exactly like a missing row.
 
-### 1.5 Open questions (proceed with the default and flag it in the report)
+### 1.5 Resolved decisions and Stage 2 schema gates
 
-- **Selling price source.** Default: `unit_price` snapshots `product.price`. The alternative is `inventory.current_market_price`. The user has not decided how `product.price` relates to `msrp` and `current_market_price`.
-- **Metrics semantics.** `metric2_count` and `metric3_count` are reserved and default to 0. `metrics.order_id` and `metrics.product_id` are nullable; `business_id` is NOT NULL.
-- **Restock on return.** Default: always restock. Damaged goods are not modeled.
-- **Inventory variants.** Default: one inventory row per product. If variants are needed, the relationship becomes one-to-many.
+Decided by the user (advice from Gemini-Neon, accepted). Stage 1 proceeds on the v4 ERD in 1.1 and 1.2 unchanged. The two Stage 2 gates below are **not** applied to the ERD yet.
+
+- **Selling price source and $0.00 cost basis (Resolved).** `order_product.unit_price` snapshots `product.price` (the deliberate listing/asking price). `inventory.msrp` (launch reference) and `inventory.current_market_price` (live market comp for repricing and staleness) remain separate reference fields and never feed `unit_price`. Bundled, gifted, or evaluation-promo items with no purchase price are recorded with `avg_cost_of_goods = 0.00`, which flows directly into `order_product.unit_cogs` on sale (line margin then equals line revenue).
+- **Metrics semantics (Deferred).** `metric2_count` and `metric3_count` stay reserved at 0. `metrics.order_id` and `metrics.product_id` stay nullable; `business_id` is NOT NULL. Custom metric definitions will be finalized later.
+- **Inventory variants and serialized tracking (Stage 2 gate).** One `product` row maps to many `inventory` rows (1:many) to separate item condition (for example New vs Used vs Open-Box). Individual items are tracked by **serial number** and **condition**. Stage 1 validates core flows on the current 1:1 v4 ERD. Migrating to serialized 1:many inventory is a **required schema update before Stage 2** and must be specified, with a concrete proposed schema and migration impact, in `prototype/FINDINGS.md`.
+- **Restock on return and condition tracking (Stage 2 gate).** A return always refills the returned item into inventory, using the item serial number to track and update its condition (for example Sellable, Damaged, DOA) instead of discarding the record. This ships in the same pre-Stage 2 schema update as serialized inventory. Stage 1 keeps the v4 behavior: always add the returned quantity back to `quantity_on_hand`.
+
+**Effect on the work:** Stage 1 adds a zero-cost scenario (seed one zero-cost product; a sale yields `unit_cogs = 0.00` and margin equal to revenue). `FINDINGS.md` must include a section "Proposed pre-Stage 2 schema update" covering serialized inventory and return condition tracking, and the Stage 2 gate question must list it explicitly.
 
 ---
 
@@ -370,7 +374,7 @@ Required scenarios (each one must exist and pass, or be recorded as failing in `
 3. **Schema findings:** anything in the v4 design that did not work or felt wrong (for example the composite-FK approach, the 1:1 inventory relationship, `@updatedAt` limitations, rounding in the weighted average, whether `unit_price` should snapshot `current_market_price`). For each, give a concrete **proposed change** to section 1 of this plan.
 4. **Rule findings:** any business rule that was ambiguous, contradicted by database behavior, or too slow or lock-heavy, with a proposed fix.
 5. **Prisma-specific notes** that do not carry over to SQLAlchemy and Alembic (generated naming, CHECK handling, raw SQL needs).
-6. **Open questions** from 1.5, each with the default that was used and what the prototype showed about it.
+6. **Decisions and gates** from 1.5: what the prototype showed about each resolved decision, plus the section "Proposed pre-Stage 2 schema update" (serialized 1:many inventory with serial number and condition, and return condition tracking) with concrete schema, migration impact, and the service-rule changes it implies.
 7. **Reusable assets for Stage 2:** the path of the final migration SQL, the seed data, and the test scenarios to port.
 8. **Recommendation:** go or no-go for Stage 2, with the list of plan changes needed first.
 

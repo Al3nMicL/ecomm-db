@@ -18,13 +18,13 @@ Format follows `.specify/templates/tasks-template.md`: [ID] [P = parallel-safe] 
 
 ## Phase 0: Spec-kit prerequisites (before any sub-agent work)
 
-- [ ] A001 Fill `.specify/memory/constitution.md` (currently the unfilled template). Proposed principles drawn from the Plan:
+- [x] A001 Fill `.specify/memory/constitution.md` (was the unfilled template). Proposed principles drawn from the Plan:
       money is NUMERIC never float; atomic single-statement stock updates; tenancy filter on every query;
-      snapshot-at-sale history; prototype-before-production gate; tests prove rules. USER APPROVAL NEEDED.
+      snapshot-at-sale history; prototype-before-production gate; tests prove rules. Approved by user.
 - [ ] A002 Run `speckit.specify` to produce `specs/001-ecommerce-sales-tracking/spec.md` from Plan sections 1, 1.4, 1.5.
 - [ ] A003 Run `speckit.plan` -> plan.md, data-model.md (from 1.1-1.3), contracts/ (from S3 endpoint tables), research.md (Prisma version quirks).
 - [ ] A004 Run `speckit.tasks` using this file as the seed. Split into two features/specs (Stage 1, Stage 2) so the gate is a real boundary.
-- [ ] A005 Decide the three open spec questions (see "Open questions") or confirm defaults.
+- [x] A005 Decide the three open spec questions (see "Open questions") or confirm defaults.
 
 ## Stage 1: Prisma prototype (`prototype/`)
 
@@ -107,12 +107,14 @@ Format follows `.specify/templates/tasks-template.md`: [ID] [P = parallel-safe] 
 P0 -> P1 -> P2 -> P3 -> P4 -> GATE -> S0 -> S1 -> (S2 schemas || S2 services) -> (S3 a || b || c) -> S4 -> S5
 Parallelism exists only inside S2 and S3. P3 and S4 authors must differ from the code authors.
 
-## Open questions (Plan 1.5, defaults will be used unless you decide)
+## Resolved decisions (Plan 1.5, approved)
 
-1. Selling price source: product.price (default) vs inventory.current_market_price
-2. Metrics semantics: metric2/3_count reserved at 0; order_id/product_id nullable
-3. Restock on return: always (default)
-4. Inventory variants: one row per product (default)
+1. Selling price: `unit_price` snapshots `product.price`; msrp and current_market_price stay reference-only. Zero-cost promo/bundled items use `avg_cost_of_goods = 0.00`.
+2. Metrics: metric2/3 reserved at 0 (deferred); order_id/product_id nullable; business_id NOT NULL.
+3. Stage 2 gate: serialized 1:many inventory (serial number + condition). Specify in FINDINGS.md.
+4. Stage 2 gate: returns restock by serial number and update condition (Sellable, Damaged, DOA). Same schema update.
+
+Added Stage 1 work: P208 seed one zero-cost product; P313 scenario: zero-cost sale gives unit_cogs 0.00 and margin = revenue; P404 FINDINGS.md section "Proposed pre-Stage 2 schema update"; P403 gate question must list that update.
 
 ## Issues noticed in the Plan (for you to rule on)
 
